@@ -310,73 +310,39 @@ def mat2npz_sim_2d(file_path, config_path, output_dir):
 
     # Try to get sensor_data or fallback to z group
     with h5py.File(file_path, 'r') as g:
-        if 'sensor_data' in g:
+        if 'p1' in g:
             # If 'sensor_data' exists as a dataset, use it
-            sensor_data = g['sensor_data/p'][:]
-            print(f"Shape of sensor_data:", np.size(sensor_data[15]))
-            processed_data = sensor_data[15]
+            sensor_data = g['p1'][:]
+            print(f"Shape of sensor_data:", sensor_data.shape)
+            sensor_data = np.mean(sensor_data,axis=1)
+            print(f"Shape of sensor_data:", sensor_data.shape)
             # Get all top-level keys in the file
             keys = list(g.keys())
             print(f"keys:", keys)
         else:
             # If 'sensor_data' does not exist, use '#refs#/z' group
-            v_group = g['#refs#/v']
+            v_group = g['efefef']
             keys = list(v_group.keys())
             key_15 = keys[15] if len(keys) > 15 else keys[0]
             print(f"key_15:", key_15)
             processed_data = v_group[key_15][:]
             # Collect all datasets in z_group as a list
             sensor_data = [v_group[k][:] for k in keys]
-
-    print(keys)
-    # Reshape processed_data to [1, :, 1] for consistency
-    # [number of measurements, sensor values, sensor index, (optional) vertical vector]
-    # Todo: implement scan_line function of kwave
-    print(f'sensor_data shape:{sensor_data.shape}')
-    ref_data, trans_data = np.split(sensor_data, 2, axis=1)
-    ref_data = np.mean(ref_data, axis=1)
-    trans_data = np.mean(trans_data, axis=1)
-    ref_processed_data = ref_data[np.newaxis, :, np.newaxis]
-    ref_processed_data=ref_processed_data[:,46875:,:]
-    trans_processed_data = trans_data[np.newaxis, :, np.newaxis]
-    trans_processed_data=trans_processed_data[:,46875:,:]
     #processed_data=np.abs(hilbert(processed_data[:,50001:,:]))
     #processed_data=processed_data[::20]
-    print(ref_processed_data[0, :, 0].shape)  # Confirm the shape of the signal values
-    print(f'new processed data shape:{ref_processed_data.shape}')
+    # print(ref_processed_data[0, :, 0].shape)  # Confirm the shape of the signal values
+    # print(f'new processed data shape:{ref_processed_data.shape}')
 
     # Prepare dictionary for saving
     save_dict = {
-        "processed_data": trans_processed_data,
-        "fs": fs,
-        "original_keys": keys,
-        # Add other metadata here if needed
-    }
-
-    base_filename = os.path.splitext(os.path.basename(file_path))[0]
-    num = re.findall(r'\d+', base_filename)[0]
-    base_filename = base_filename.replace('reflector'+num,'')
-    base_filename = base_filename + 'receiver' + num
-    save_path = os.path.join(output_dir, f"{base_filename}_processed.npz")
-    np.savez(save_path, **save_dict)
-    print(f"Processed data and metadata saved to: {save_path}")
-    #npz2png(file_path=save_path, save_path=output_dir,
-    #        full=False, pulse_index=0)
-
-    # Prepare dictionary for saving
-    save_dict = {
-        "processed_data": ref_processed_data,
-        "fs": fs,
-        "original_keys": keys,
+        "processed_data": sensor_data,
+        "fs": fs
         # Add other metadata here if needed
     }
 
     base_filename = os.path.splitext(os.path.basename(file_path))[0]
     save_path = os.path.join(output_dir, f"{base_filename}_processed.npz")
     np.savez(save_path, **save_dict)
-    print(f"Processed data and metadata saved to: {save_path}")
-    #npz2png(file_path=save_path, save_path=output_dir,
-    #        full=False, pulse_index=0)
     return save_path
 
 def mat2npz_exp(file_path, output_dir, start_time=0.0, duration=5.0, 
