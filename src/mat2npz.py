@@ -310,11 +310,11 @@ def mat2npz_sim_2d(file_path, config_path, output_dir):
 
     # Try to get sensor_data or fallback to z group
     with h5py.File(file_path, 'r') as g:
-        if 'p1' in g:
+        if 'p' in g:
             # If 'sensor_data' exists as a dataset, use it
-            sensor_data = g['p1'][:]
+            sensor_data = g['p'][:,:]
             print(f"Shape of sensor_data:", sensor_data.shape)
-            sensor_data = np.mean(sensor_data,axis=1)
+            # sensor_data = np.mean(sensor_data,axis=1)
             print(f"Shape of sensor_data:", sensor_data.shape)
             # Get all top-level keys in the file
             keys = list(g.keys())
